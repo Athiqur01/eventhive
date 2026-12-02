@@ -121,7 +121,7 @@ const updateEvent= async(payload:IEvent, id: number, user_id:number)=>{
     }
 
     if(user_id!=event.rows[0].organizer_id){
-        throw new AppError("Not the owoner", 403)
+        throw new AppError("Not the owoner: Access denied", 403)
     }
 
     const bookings= await pool.query<IBooking>(`
@@ -133,7 +133,7 @@ const updateEvent= async(payload:IEvent, id: number, user_id:number)=>{
     console.log(seatBooked)
     const availableSeat=total_seats? total_seats-seatBooked:event.rows[0].available_seats
     if(total_seats && availableSeat<0){
-        throw new AppError("Bad Request", 401)
+        throw new AppError("Available seat is below the tickets booked ", 401)
     }
     
     const result= await pool.query(`
@@ -175,7 +175,7 @@ const deleteMyEvent=async(id: string, user_id: number)=>{
         throw new AppError("Event not found", 404)
     }
     if(user_id != event.rows[0].organizer_id){
-        throw new AppError("Not the owoner", 403)
+        throw new AppError("Not the owoner: Access denied", 403)
     }
 
     const bookings= await pool.query(`

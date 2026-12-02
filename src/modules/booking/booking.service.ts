@@ -15,13 +15,13 @@ const createBooking=async(payload: Pick<IBooking, "event_id" | "tickets_booked">
         throw new AppError("Event not found", 404)
     }
     if(attendee_id===event.rows[0].organizer_id){
-        throw new AppError("Forbidden", 403)
+        throw new AppError("Forbidden: Event owoner can not book event", 403)
     }
     if (event.rows[0].date < new Date()) {
         throw new AppError('Event has already started', 400);
     }
     if(tickets_booked>event.rows[0].available_seats){
-        throw new AppError("Sould out", 400)
+        throw new AppError("Tickets sould out", 400)
     }
     const total_price= tickets_booked * event.rows[0].price
     const result= await pool.query(`
@@ -72,7 +72,7 @@ const getMyBooking= async(user_id: number)=>{
 }
 
 //! cancle booking
-const cancleMyBooking=async(booking_id, user_id)=>{
+const cancleMyBooking=async(booking_id: string, user_id: number)=>{
 console.log(typeof booking_id, typeof user_id)
 const bookingIdAsNumber= Number(booking_id)
 
