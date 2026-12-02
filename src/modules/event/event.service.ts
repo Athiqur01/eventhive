@@ -1,10 +1,23 @@
 import { pool } from "../../config/db";
 import { AppError } from "../../middleware/error.middleware";
 import type { IBooking, IEvent } from "../../types";
+import { CreateEventSchema, EventIdParamSchema, UpdateEventSchema } from "./event.validation";
 
 //! create event
 const createEvent= async(payload: IEvent, organizer_id: number)=>{
+    console.log("payload--:",payload)
+    const parsed = CreateEventSchema.safeParse(payload);
 
+    console.log("parsed:", parsed)
+    
+    if (!parsed.success ) {
+       throw new AppError(
+       'Validation failed',
+       400,
+       parsed.error.flatten().fieldErrors
+      );
+    }
+   
     const {title, description, category, date, location, total_seats, price}=payload
     const result= await pool.query(`
         INSERT INTO events (title, description, category, date, location, total_seats,
@@ -40,14 +53,21 @@ const getAllEvent=async(payload: string|undefined)=>{
 //! get event by id
 const getEventById= async(id: string)=>{
     const idAsNumber= Number(id)
-    console.log("id:", typeof id, typeof idAsNumber)
-    //check valid id
-    if(!/^[1-9]\d*$/.test(id)){
-        throw new AppError("Invalid id", 400)
+    console.log("iddd:", idAsNumber)
+    const parsed = EventIdParamSchema.safeParse({id:idAsNumber});
+    console.log("iddd:", parsed)
+    if (!parsed.success ) {
+       throw new AppError(
+       'Validation failed',
+       400,
+       parsed.error.flatten().fieldErrors
+      );
     }
+    console.log("id:", typeof id, typeof idAsNumber)
+    
     const result= await pool.query(`
         SELECT * FROM events WHERE id= $1
-        `, [id])
+        `, [idAsNumber])
        // console.log("by id:", result.rows)
     if(result.rowCount===0){
         throw new AppError("Event not found",404)
@@ -74,7 +94,7 @@ const getEventById= async(id: string)=>{
      FROM events e
      JOIN users u ON u.id = e.organizer_id
      WHERE e.id = $1`,
-    [id]
+    [idAsNumber]
   )
         console.log("result2: ", result2)
     return result2
@@ -82,7 +102,16 @@ const getEventById= async(id: string)=>{
 }
 
 //! update events
-const updateEvent= async(payload, id, user_id)=>{
+const updateEvent= async(payload:IEvent, id: number, user_id:number)=>{
+
+    const parsed = UpdateEventSchema.safeParse(payload);
+    if (!parsed.success ) {
+       throw new AppError(
+       'Validation failed',
+       400,
+       parsed.error.flatten().fieldErrors
+      );
+    }
     const{title, description, category, date, location, total_seats, price}=payload
     const event= await pool.query(`
         SELECT * FROM events WHERE id=$1
@@ -130,6 +159,14 @@ const updateEvent= async(payload, id, user_id)=>{
 const deleteMyEvent=async(id: string, user_id: number)=>{
     //console.log(event_id)
     const event_id=Number(id)
+    const parsed = EventIdParamSchema.safeParse(event_id);
+    if (!parsed.success ) {
+       throw new AppError(
+       'Validation failed',
+       400,
+       parsed.error.flatten().fieldErrors
+      );
+    }
     const event= await pool.query(`
         SELECT * FROM events WHERE id=$1
         `,[event_id])

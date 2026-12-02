@@ -5,7 +5,7 @@ import type { IEvent } from "../../types";
 
 //! create event
 const createEvent = async (req: Request, res: Response) => {
-  const result = await eventService.createEvent(req.body as unknown as IEvent, req.user?.id )
+  const result = await eventService.createEvent(req.body, req.user?.id )
   return res.status(201).json({ 
         success: true, 
         message: "Event created successfully",

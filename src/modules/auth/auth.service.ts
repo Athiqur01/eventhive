@@ -3,11 +3,28 @@ import { pool } from "../../config/db";
 import jwt, { type SignOptions } from "jsonwebtoken"
 import { config } from "../../config/env";
 import { AppError } from "../../middleware/error.middleware";
+import type { IUser } from "../../types";
+import { LoginSchema, SignupSchema } from "./auth.schema";
 
 //! signup operation
-const signUp= async(payload: any)=>{
+const signUp= async(payload: Omit<IUser, "id"| "created_at" |"updated_at">)=>{
+    const parsed = SignupSchema.safeParse(payload);
+    if (!parsed.success) {
+       throw new AppError(
+       'Validation failed',
+       400,
+       parsed.error.flatten().fieldErrors
+      );
+    }
     const{name, email, password, role}= payload
-
+    console.log("userrr:", email)
+    const user=await pool.query(`
+        SELECT * FROM users WHERE email=$1
+        `,[email])
+        console.log("userrr:", user)
+        if(user.rows.length){
+            throw new AppError("Email already registeredd", 409)
+        }
     const hashPassword= await bcrypt.hash(password,10)
     
 
@@ -23,22 +40,18 @@ const signUp= async(payload: any)=>{
 }
 
 //! login operation
-const login= async(payload: any)=>{
-    const {email, password}= payload
-     //1. Check whether the user exist 
-     //2. Check whether the password match
-     //3. Check the user status
-     //4. If pass all then generate jwt token 
-     //5. set user to req
+const login= async(payload: Pick<IUser, "email" | "password">)=>{
 
-     if (
-        typeof email !== 'string' ||
-        typeof password !== 'string' ||
-        !/^\S+@\S+\.\S+$/.test(email) ||
-        password.length === 0
-        ) {
-        throw new AppError("Valid email or paaword is required", 400)
-        }
+    const parsed = LoginSchema.safeParse(payload);
+    if (!parsed.success) {
+       throw new AppError(
+       'Validation failed',
+       400,
+       parsed.error.flatten().fieldErrors
+      );
+    }
+    const {email, password}= payload
+     
 
      const user= await pool.query(`
         SELECT * FROM users WHERE email=$1

@@ -12,14 +12,22 @@ export const auth=(...roles: Role[])=>{
         // 4-> Is the user status Active
         const token= req.headers.authorization as string
         //console.log("Token: ",token)
+        
         if(!token){
             return res.status(401).json({
                 success: false,
                 message: "Missing/ Invalid Token"
             })
         }
-
-        const decode= jwt.verify(token, config.jwt_secret) as JwtPayload
+        const token2= token.startsWith('Bearer ')? token.split(" ")[1]: token as string
+        if(!token2){
+            return res.status(401).json({
+                success: false,
+                message: "Missing/ Invalid Token"
+            })
+        }
+        console.log("tokrn 2",token2)
+        const decode= jwt.verify(token2, config.jwt_secret) as JwtPayload
         const user= await pool.query(`
             SELECT * FROM users WHERE id=$1
             `, [decode.id])

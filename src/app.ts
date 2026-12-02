@@ -17,8 +17,8 @@ app.use("/api/v1/auth", authRoute)
 app.use("/api/v1/events", eventRoute)
 app.use("/api/v1/bookings", bookingRoute)
 
-app.get("/", ()=>{
-    console.log("Event hive is running successfully")
+app.get("/", (req, res) => {
+  res.send({ message: "Hello World!" });
 })
 
 // Global error handler 

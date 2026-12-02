@@ -4,15 +4,18 @@ export class AppError extends Error{
     public readonly statusCode: number;
     public readonly status: string;
     public readonly isOperational: boolean;
+    public readonly details?: unknown;
 
-    constructor(message: string, statusCode: number=500){
-        super(message)
-        this.statusCode=statusCode
-        this.status= `${statusCode}`.startsWith("4")? "fail": "error"
-        this.isOperational=true;
+    constructor(message: string, statusCode: number = 500, details?: unknown) {
+    super(message);
 
-        Error.captureStackTrace(this, this.constructor);
-    }
+    this.statusCode = statusCode;
+    this.status = `${statusCode}`.startsWith('4') ? 'fail' : 'error';
+    this.isOperational = true;
+    this.details = details;
+
+    Error.captureStackTrace(this, this.constructor);
+  }
 }
 
 export const globalErrorHandler=(err:unknown, req:Request, res:Response, next:NextFunction):void=>{
@@ -32,7 +35,8 @@ export const globalErrorHandler=(err:unknown, req:Request, res:Response, next:Ne
 
   res.status(error.statusCode).json({
     success: false,
-    status: error.status,
     message: error.message,
+    errors: error.details,
+    
   })
 }
